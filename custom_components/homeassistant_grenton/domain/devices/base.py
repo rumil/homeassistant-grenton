@@ -1,5 +1,6 @@
 from abc import ABC
 from dataclasses import dataclass, field
+from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -23,15 +24,22 @@ class BaseGrentonDevice(ABC):
         When `name` is set (user-defined label from the Grenton API), it is used
         directly. Otherwise, fall back to the translated widget-type name via
         `translation_key`.
+
+        Built in one call rather than by setting keys afterwards: since Home
+        Assistant 2026.12 DeviceInfo is a dataclass and item access is
+        deprecated; before, it is a TypedDict. Keyword arguments work for both.
         """
-        info: DeviceInfo = DeviceInfo(
-            identifiers={("grenton", self.id)},
-            manufacturer="Grenton",
-            model=self.type,
-        )
+        return DeviceInfo(**self._device_info_fields())
+
+    def _device_info_fields(self) -> dict[str, Any]:
+        fields: dict[str, Any] = {
+            "identifiers": {("grenton", self.id)},
+            "manufacturer": "Grenton",
+            "model": self.type,
+        }
         name = normalize_label(self.name)
         if name is not None:
-            info["name"] = name
+            fields["name"] = name
         else:
-            info["translation_key"] = self.type.lower()
-        return info
+            fields["translation_key"] = self.type.lower()
+        return fields

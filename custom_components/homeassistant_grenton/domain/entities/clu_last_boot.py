@@ -10,6 +10,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.util import slugify
 
 from ...coordinator import GrentonCoordinator
+from ..utils.naming import device_info_name
 
 
 ATTR_RESTART_DETECTED_AT = "restart_detected_at"
@@ -48,7 +49,7 @@ class GrentonEntityCluLastBoot(SensorEntity):
         # HA derives the entity_id from the translated name, so it is
         # suggested explicitly to keep it stable across languages, e.g.
         # sensor.grenton_clu_last_boot. Used only on first registration.
-        device_name = device_info.get("name") if device_info else None
+        device_name = device_info_name(device_info)
         if device_name:
             self.entity_id = f"sensor.{slugify(device_name)}_last_boot"
         self.coordinator = coordinator

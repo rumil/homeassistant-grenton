@@ -109,6 +109,7 @@ def test_mark_synced_ignored_while_disconnected():
 ha_core = pytest.importorskip("homeassistant.core")
 
 from homeassistant.exceptions import HomeAssistantError  # noqa: E402
+from homeassistant import loader  # noqa: E402
 from homeassistant.helpers import frame  # noqa: E402
 
 from custom_components.homeassistant_grenton import coordinator as coordinator_module  # noqa: E402
@@ -116,6 +117,7 @@ from custom_components.homeassistant_grenton.domain.action import GrentonActionA
 from custom_components.homeassistant_grenton.domain.api import clu as clu_api  # noqa: E402
 from custom_components.homeassistant_grenton.domain.clu import GrentonClu  # noqa: E402
 from custom_components.homeassistant_grenton.domain.encryption import GrentonEncryption  # noqa: E402
+from custom_components.homeassistant_grenton.domain.utils.naming import device_info_name  # noqa: E402
 from custom_components.homeassistant_grenton.domain.entities.bistable_switch import (  # noqa: E402
     GrentonEntityBistableSwitch,
 )
@@ -269,6 +271,9 @@ async def setup_harness(tmp_path, monkeypatch, start_hung=False, uptime=100000):
 
     hass = ha_core.HomeAssistant(str(tmp_path))
     frame.async_setup(hass)
+    # Lets HA report deprecated calls as warnings instead of failing to look
+    # up the calling integration.
+    loader.async_setup(hass)
     encryption = GrentonEncryption(
         key=base64.b64encode(os.urandom(16)).decode(),
         iv=base64.b64encode(os.urandom(16)).decode(),
@@ -564,7 +569,7 @@ def test_connectivity_sensor_definition(tmp_path, monkeypatch):
             assert sensor.entity_category == "diagnostic"
             assert sensor.has_entity_name
             assert not hasattr(sensor, "_attr_name")  # named by device class
-            assert sensor.device_info["name"] == "Grenton CLU"
+            assert device_info_name(sensor.device_info) == "Grenton CLU"
             assert sensor.unique_id == f"clu_{CLU_ID}_connectivity"
             # Suggested on first registration; HA automations reference it.
             assert sensor.entity_id == "binary_sensor.grenton_clu_connectivity"

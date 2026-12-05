@@ -13,6 +13,8 @@
   deletes.
 - Fix: no more deprecation warnings for the thermostat (`climate`) entity on
   Home Assistant 2026.11 and later; older versions keep working.
+- Fix: device info is built in a way Home Assistant 2026.12 no longer reports
+  as deprecated (device info became a dataclass there).
 
 ## 0.6.0
 

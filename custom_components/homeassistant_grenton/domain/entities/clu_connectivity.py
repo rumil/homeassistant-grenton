@@ -10,6 +10,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.util import slugify
 
 from ...coordinator import GrentonCoordinator
+from ..utils.naming import device_info_name
 
 ATTR_LAST_CONTACT = "last_contact"
 
@@ -45,7 +46,7 @@ class GrentonEntityCluConnectivity(BinarySensorEntity):
         # name, so it is suggested explicitly to keep it stable across
         # languages (e.g. binary_sensor.grenton_clu_connectivity). HA uses it
         # only on first registration; the entity registry keeps it after that.
-        device_name = device_info.get("name") if device_info else None
+        device_name = device_info_name(device_info)
         if device_name:
             self.entity_id = f"binary_sensor.{slugify(device_name)}_connectivity"
         self.coordinator = coordinator

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 
 def normalize_label(value: str | None) -> str | None:
     """Trim leading/trailing whitespace from a Grenton label.
@@ -16,3 +18,19 @@ def normalize_label(value: str | None) -> str | None:
         return None
     stripped = value.strip()
     return stripped or None
+
+
+def device_info_name(device_info: Any) -> str | None:
+    """The ``name`` of a DeviceInfo, on any supported Home Assistant version.
+
+    DeviceInfo is a dict (TypedDict) before Home Assistant 2026.12 and a
+    dataclass from then on, where item access is deprecated and an unset name
+    is ``UNDEFINED`` rather than missing.
+    """
+    if device_info is None:
+        return None
+    if isinstance(device_info, dict):
+        name = device_info.get("name")
+    else:
+        name = getattr(device_info, "name", None)
+    return name if isinstance(name, str) else None

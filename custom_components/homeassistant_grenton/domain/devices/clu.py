@@ -1,6 +1,5 @@
 from dataclasses import dataclass
-
-from homeassistant.helpers.device_registry import DeviceInfo
+from typing import Any
 
 from .base import BaseGrentonDevice
 
@@ -11,9 +10,8 @@ class GrentonDeviceClu(BaseGrentonDevice):
 
     serial_number: str | None = None
 
-    @property
-    def device_info(self) -> DeviceInfo:
-        info = super().device_info
+    def _device_info_fields(self) -> dict[str, Any]:
+        fields = super()._device_info_fields()
         if self.serial_number:
-            info["serial_number"] = self.serial_number
-        return info
+            fields["serial_number"] = self.serial_number
+        return fields
