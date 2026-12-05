@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - Fix: entities are kept when Object Manager gives a widget a new id. After
   "Rediscover devices", a widget that vanished and one that appeared with the
