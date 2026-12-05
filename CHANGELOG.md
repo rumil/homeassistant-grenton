@@ -11,6 +11,8 @@
   decide; if still ambiguous, nothing is carried over and a warning lists
   the widgets. Removing a device now logs a warning naming the entities it
   deletes.
+- Fix: no more deprecation warnings for the thermostat (`climate`) entity on
+  Home Assistant 2026.11 and later; older versions keep working.
 
 ## 0.6.0
 

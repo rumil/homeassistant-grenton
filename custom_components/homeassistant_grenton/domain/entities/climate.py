@@ -15,6 +15,12 @@ from ...coordinator import GrentonCoordinator
 
 PRESET_SCHEDULE = "schedule"
 
+# Home Assistant 2026.11 renamed the temperature members to native_*; the old
+# names stop working in 2027.11. Pick the names the running version expects,
+# so older versions keep working. Drop the old names once hacs.json requires
+# 2026.11 or later.
+_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_current_temperature")
+
 GRENTON_MODE_MANUAL = 0
 GRENTON_MODE_AWAY = 1
 GRENTON_MODE_SCHEDULE = 2
@@ -39,7 +45,10 @@ class GrentonEntityClimate(BaseGrentonEntity, ClimateEntity):  # pyright: ignore
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if _NATIVE_TEMPERATURE:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(
         self,
@@ -113,14 +122,19 @@ class GrentonEntityClimate(BaseGrentonEntity, ClimateEntity):  # pyright: ignore
         except (ValueError, TypeError):
             return None
 
-    @property
-    def current_temperature(self) -> float | None:
+    def _current_temperature(self) -> float | None:
         return self._to_float(self._current_temperature_reading.value)
 
-    @property
-    def target_temperature(self) -> float | None:
+    def _target_temperature(self) -> float | None:
         """Return TargetTemp — the active setpoint regardless of mode."""
         return self._get_float(self._state_target_temperature)
+
+    if _NATIVE_TEMPERATURE:
+        native_current_temperature = property(_current_temperature)  # type: ignore[assignment]
+        native_target_temperature = property(_target_temperature)  # type: ignore[assignment]
+    else:
+        current_temperature = property(_current_temperature)  # type: ignore[assignment]
+        target_temperature = property(_target_temperature)  # type: ignore[assignment]
 
     @property
     def min_temp(self) -> float:
