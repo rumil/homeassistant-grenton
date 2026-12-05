@@ -13,6 +13,8 @@ class BaseGrentonDevice(ABC):
     id: str
     entities: list[BaseGrentonEntity]
     name: str | None = field(default=None)
+    # myGrenton widget this device was mapped from; None for CLU devices.
+    widget_id: str | None = field(default=None, kw_only=True)
 
     @property
     def device_info(self) -> DeviceInfo:

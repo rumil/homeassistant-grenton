@@ -1,4 +1,6 @@
 """Options flow for Grenton integration."""
+import logging
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -6,6 +8,35 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_IP_ADDRESS, CONF_PIN, CONF_PORT
 from homeassistant.helpers import selector
+
+from .registry_migration import WIDGET_ID_MIGRATIONS
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _widget_id_migrations(
+    config_data: Mapping[str, Any], new_interface: dict[str, Any]
+) -> dict[str, str]:
+    """Pair widgets of the current and the new interface whose id changed.
+
+    Chained with pairs stored by an earlier rediscovery that setup has not
+    applied yet. Never fails the rediscovery: on error, ids are not carried
+    over, as before.
+    """
+    from .dto.mobile_interface import GrentonMobileInterfaceDto
+    from .domain.utils.widget_matching import compose_migrations, match_moved_widgets
+
+    pending: dict[str, str] = dict(config_data.get(WIDGET_ID_MIGRATIONS) or {})
+    try:
+        latest = match_moved_widgets(
+            GrentonMobileInterfaceDto(**config_data["interface"]),
+            GrentonMobileInterfaceDto(**new_interface),
+        )
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Could not compare Grenton widget ids; entities of widgets with a new id are recreated")
+        latest = {}
+    return compose_migrations(pending, latest)
+
 
 class GrentonOptionsFlow(OptionsFlow):
     """Handle options flow for Grenton integration."""
@@ -65,15 +96,16 @@ class GrentonOptionsFlow(OptionsFlow):
             except Exception:
                 errors["base"] = "unknown"
             else:
-                self.hass.config_entries.async_update_entry(
-                    config_entry,
-                    data={
-                        CONF_IP_ADDRESS: ip_address,
-                        CONF_PORT: port,
-                        CONF_PIN: pin,
-                        "interface": new_interface,
-                    },
-                )
+                data: dict[str, Any] = {
+                    CONF_IP_ADDRESS: ip_address,
+                    CONF_PORT: port,
+                    CONF_PIN: pin,
+                    "interface": new_interface,
+                }
+                migrations = _widget_id_migrations(config_data, new_interface)
+                if migrations:
+                    data[WIDGET_ID_MIGRATIONS] = migrations
+                self.hass.config_entries.async_update_entry(config_entry, data=data)
                 self.hass.config_entries.async_schedule_reload(config_entry.entry_id)
                 return self.async_create_entry(title="", data=config_entry.options)
 

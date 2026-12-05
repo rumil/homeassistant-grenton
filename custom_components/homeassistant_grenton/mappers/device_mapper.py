@@ -84,9 +84,10 @@ class DeviceMapper:
     @staticmethod
     def from_mobile_interface(dto: GrentonMobileInterfaceDto, coordinator: GrentonCoordinator) -> list[BaseGrentonDevice]:
         """Convert mobile interface DTO to a flat list of devices."""
-        return [
-            device
-            for page in dto.pages
-            for widget in page.widgets
-            for device in DeviceMapper.to_domain(widget, coordinator, page.name)
-        ]
+        devices: list[BaseGrentonDevice] = []
+        for page in dto.pages:
+            for widget in page.widgets:
+                for device in DeviceMapper.to_domain(widget, coordinator, page.name):
+                    device.widget_id = widget.id
+                    devices.append(device)
+        return devices

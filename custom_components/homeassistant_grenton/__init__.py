@@ -4,11 +4,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .integration_config import GrentonConfigEntry, GrentonConfigEntryData, RuntimeData
 from .coordinator import GrentonCoordinator
 from .mappers.device_mapper import DeviceMapper
 from .mappers.device_clu import DeviceCluMapper
+from .registry_migration import WIDGET_ID_MIGRATIONS, apply_widget_id_migrations
 
 from .dto.mobile_interface import GrentonMobileInterfaceDto
 from .domain.encryption import GrentonEncryption
@@ -51,6 +53,16 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: GrentonConfigEntr
             # names (e.g. "Connectivity") yet.
             _LOGGER.debug("  - Entity %s", entity.unique_id)
     
+    # Widgets whose id changed in the last rediscovery keep their registry
+    # entries. Done before the platforms add entities, so these find them.
+    migrations: dict[str, str] = dict(config_data.get(WIDGET_ID_MIGRATIONS) or {})  # type: ignore[call-overload]
+    if migrations:
+        apply_widget_id_migrations(hass, config_entry.entry_id, devices, migrations)
+        hass.config_entries.async_update_entry(
+            config_entry,
+            data={k: v for k, v in config_entry.data.items() if k != WIDGET_ID_MIGRATIONS},
+        )
+
     # Store runtime data
     config_entry.runtime_data = RuntimeData(coordinator=coordinator, devices=devices)
 
@@ -80,14 +92,31 @@ def _cleanup_stale_devices(
 ) -> None:
     """Remove device-registry entries no longer produced by the mappers."""
     dev_reg = dr.async_get(hass)
+    ent_reg = er.async_get(hass)
     expected = {("grenton", device.id) for device in devices}
     for dev in dr.async_entries_for_config_entry(dev_reg, config_entry.entry_id):
         if not dev.identifiers & expected:
-            _LOGGER.info(
-                "Removing stale Grenton device %s (identifiers=%s)",
-                dev.id,
-                dev.identifiers,
-            )
+            entity_ids = [
+                entry.entity_id
+                for entry in er.async_entries_for_device(
+                    ent_reg, dev.id, include_disabled_entities=True
+                )
+                if entry.config_entry_id == config_entry.entry_id
+            ]
+            if entity_ids:
+                _LOGGER.warning(
+                    "Grenton device %s (identifiers=%s) is no longer in the "
+                    "interface; removing it deletes entities %s",
+                    dev.name_by_user or dev.name,
+                    dev.identifiers,
+                    ", ".join(entity_ids),
+                )
+            else:
+                _LOGGER.info(
+                    "Removing stale Grenton device %s (identifiers=%s)",
+                    dev.id,
+                    dev.identifiers,
+                )
             dev_reg.async_update_device(
                 dev.id, remove_config_entry_id=config_entry.entry_id
             )

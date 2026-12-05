@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Fix: entities are kept when Object Manager gives a widget a new id. After
+  "Rediscover devices", a widget that vanished and one that appeared with the
+  same CLU binding (widget type, component positions, state objects and
+  actions) are treated as the same widget: its entity ID, name, area, history
+  and other settings are kept instead of getting a new `_2` entity and losing
+  the old one. When several widgets share a binding, label and page name
+  decide; if still ambiguous, nothing is carried over and a warning lists
+  the widgets. Removing a device now logs a warning naming the entities it
+  deletes.
+
 ## 0.6.0
 
 - Changed: when a CLU restart is detected, `sensor.grenton_clu_last_boot` is
